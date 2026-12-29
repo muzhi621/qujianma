@@ -1,0 +1,20 @@
+# Gradle / Android
+PickupWidget/.gradle/
+PickupWidget/build/
+PickupWidget/app/build/
+PickupWidget/local.properties
+PickupWidget/.idea/
+PickupWidget/captures/
+*.iml
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# 本地产物
+dist/
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.workbuddy/

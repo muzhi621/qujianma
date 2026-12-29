@@ -1,0 +1,132 @@
+name: Android CI & Release
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: '发布标签（如 v0.1.0）。留空则只构建，不创建 Release'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: 构建与单元测试
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: PickupWidget
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 配置 Gradle 8.13
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: 准备 Android SDK Platform 36
+        run: |
+          SDKMANAGER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" --install "platforms;android-36" > /dev/null 2>&1 || true
+          else
+            echo "sdkmanager 不存在，交给 AGP 自动下载 SDK 组件"
+          fi
+
+      - name: 运行解析引擎单元测试
+        run: gradle --no-daemon --stacktrace :app:testDebugUnitTest
+
+      - name: 构建 Debug APK
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+
+      - name: 归档 APK
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/dist/qujianma-debug.apk"
+          ls -lh "$GITHUB_WORKSPACE/dist"
+
+      - name: 上传测试报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report
+          path: PickupWidget/app/build/reports/tests/
+          if-no-files-found: ignore
+
+      - name: 上传 APK 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: qujianma-apk
+          path: dist/qujianma-debug.apk
+          if-no-files-found: error
+
+  release:
+    name: 发布 GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下载 APK 产物
+        uses: actions/download-artifact@v4
+        with:
+          name: qujianma-apk
+          path: dist
+
+      - name: 生成发布用文件名
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.release_tag }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$REF_NAME"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          mv dist/qujianma-debug.apk "dist/qujianma-${TAG}-debug.apk"
+          ls -lh dist
+
+      - name: 创建 Release 并上传 APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: 取件助手 ${{ steps.meta.outputs.tag }}
+          files: dist/*.apk
+          draft: false
+          prerelease: false
+          body: |
+            ## 取件助手 ${{ steps.meta.outputs.tag }}
+
+            小米手机取件码桌面小部件：自动识别短信 / 通知中的取件码，取件后点击置灰核销。
+
+            ### 安装
+            1. 下载下方 `qujianma-${{ steps.meta.outputs.tag }}-debug.apk`。
+            2. 手机允许「安装未知来源应用」后安装。
+            3. 打开 App，按首页按钮依次授予短信权限、通知使用权。
+            4. 长按桌面 → 添加小部件 → 取件助手（4×2 时间线 / 2×2 紧凑）。
+
+            ### 说明
+            - 本包由 GitHub Actions 自动构建，使用 Android 调试签名（debug），仅用于自用侧载，不适合上架应用商店。
+            - 不联网、不收集数据，取件码与状态仅保存在本机 SQLite。
+            - 核销为本地置灰标记，不会同步菜鸟驿站 / 丰巢等系统。

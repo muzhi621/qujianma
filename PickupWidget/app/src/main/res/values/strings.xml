@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">取件助手</string>
+    <string name="widget_name">取件助手·时间线</string>
+    <string name="widget_small_name">取件助手·紧凑</string>
+    <string name="widget_description">自动识别取件码，取件后一键置灰</string>
+    <string name="notification_listener_label">取件助手·通知识别</string>
+
+    <string name="status_sms_granted">短信识别：已授权</string>
+    <string name="status_sms_missing">短信识别：未授权（点此开启）</string>
+    <string name="status_notification_granted">通知识别：已授权</string>
+    <string name="status_notification_missing">通知识别：未授权（点此开启）</string>
+    <string name="status_battery_hint">小米手机请同时开启「自启动」与「省电策略：无限制」，否则息屏后可能延迟</string>
+
+    <string name="empty_title">暂无待取件</string>
+    <string name="empty_hint">收到取件短信后会自动出现；也可点右上角手动添加</string>
+    <string name="action_add">手动添加</string>
+    <string name="action_refresh">刷新</string>
+    <string name="action_mark_picked">标记已取</string>
+    <string name="action_restore">恢复待取</string>
+    <string name="action_delete">删除</string>
+    <string name="dialog_add_title">手动添加取件码</string>
+    <string name="hint_code">取件码，如 12-9-1234</string>
+    <string name="hint_station">驿站 / 快递柜</string>
+    <string name="hint_brand">来源（菜鸟 / 拼多多 / 淘宝 / 京东等）</string>
+    <string name="action_save">保存</string>
+    <string name="action_cancel">取消</string>
+    <string name="widget_empty_hint">暂无取件码 · 点此打开取件助手</string>
+    <string name="widget_unauth_hint">需授权读取短信 · 点此开启</string>
+    <string name="widget_progress">%1$d/%2$d</string>
+</resources>
