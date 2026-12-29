@@ -29,6 +29,11 @@ class PickupStore(context: Context) : SQLiteOpenHelper(
     DB_VERSION
 ) {
 
+    init {
+        // 官方入口开启 WAL；不要在 onConfigure 里调用 db.enableWriteAheadLogging()
+        setWriteAheadLoggingEnabled(true)
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """
@@ -60,8 +65,9 @@ class PickupStore(context: Context) : SQLiteOpenHelper(
 
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
-        runCatching { db.enableWriteAheadLogging() }
-        db.execSQL("PRAGMA busy_timeout=3000")
+        // PRAGMA busy_timeout 会返回一行结果，必须用 rawQuery；
+        // 用 execSQL 会抛 SQLiteException: Queries can be performed using SQLiteDatabase query or rawQuery methods only
+        runCatching { db.rawQuery("PRAGMA busy_timeout=3000", null).use { it.moveToFirst() } }
     }
 
     /** 返回 true 表示新插入；false 表示同指纹已存在（去重） */
@@ -191,7 +197,8 @@ class PickupStore(context: Context) : SQLiteOpenHelper(
         private const val COL_FINGERPRINT = "fingerprint"
 
         private const val TABLE_WIDGET_STATE = "widget_state"
-        private const val COL_KEY = "key"
-        private const val COL_VALUE = "value"
+        // 避免使用 key/value 这类 SQL 关键字做列名，统一加 state_ 前缀
+        private const val COL_KEY = "state_key"
+        private const val COL_VALUE = "state_value"
     }
 }
