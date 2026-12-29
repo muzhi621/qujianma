@@ -1,7 +1,8 @@
 [versions]
 agp = "8.13.2"
 kotlin = "2.3.21"
-coreKtx = "1.20.0"
+# 1.19.x 起要求 compileSdk 37 + AGP 9.1.0，钉在 1.18.0 以匹配 compileSdk 36 / AGP 8.13.2
+coreKtx = "1.18.0"
 appcompat = "1.8.0"
 recyclerview = "1.4.0"
 constraintlayout = "2.2.2"
