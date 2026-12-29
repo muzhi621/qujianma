@@ -100,8 +100,10 @@ object PickupParser {
             if (!candidate.isNullOrBlank()) {
                 code = candidate
                 matchedRule = rule.name
-                stationFromRule = rule.stationGroups
-                    .mapNotNull { match.groupValues.getOrNull(it)?.takeIf { v -> v.isNotBlank() } }
+                stationFromRule = rule.stationGroups.toList()
+                    .mapNotNull { idx ->
+                        match.groupValues.getOrNull(idx)?.takeIf { value -> value.isNotBlank() }
+                    }
                     .firstOrNull()
                 break
             }
