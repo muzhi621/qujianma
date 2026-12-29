@@ -22,6 +22,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.pickupwidget.PickupApp
 import com.example.pickupwidget.R
@@ -69,6 +71,7 @@ class MainActivity : AppCompatActivity() {
     private fun setUp() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        applySystemBarInsets()
 
         adapter = PickupAdapter(
             onToggle = { item ->
@@ -108,6 +111,31 @@ class MainActivity : AppCompatActivity() {
                 ActivityCompat.requestPermissions(this, smsPermissions, REQ_SMS)
             }
         }
+    }
+
+    /**
+     * targetSdk 35 在 Android 15 上强制 edge-to-edge：statusBarColor 不再生效、内容会绘制到状态栏下方。
+     * 这里按系统栏 + 挖孔的实际高度给根布局补内边距，避免标题与状态栏重叠。
+     */
+    private fun applySystemBarInsets() {
+        val root = binding.root
+        val baseLeft = root.paddingLeft
+        val baseTop = root.paddingTop
+        val baseRight = root.paddingRight
+        val baseBottom = root.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(
+                baseLeft + bars.left,
+                baseTop + bars.top,
+                baseRight + bars.right,
+                baseBottom + bars.bottom
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
     }
 
     override fun onResume() {

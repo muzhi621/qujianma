@@ -17,7 +17,7 @@
     <string name="section_list_hint">点卡片即可核销，已取自动置灰</string>
 
     <string name="empty_title">暂无待取件</string>
-    <string name="empty_hint">收到取件短信后会自动出现，也可以点右上角「＋ 添加」手动录入</string>
+    <string name="empty_hint">收到取件短信后会自动出现\n也可点右上角「＋ 添加」手动录入</string>
     <string name="action_add_short">＋ 添加</string>
     <string name="action_refresh_short">刷新</string>
     <string name="action_add">手动添加</string>

@@ -63,5 +63,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: main-ui-screenshot
-          path: main-ui.png
+          path: main-ui*.png
           if-no-files-found: ignore
