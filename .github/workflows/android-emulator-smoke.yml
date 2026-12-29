@@ -56,21 +56,4 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: |
-            set +e
-            APK="$GITHUB_WORKSPACE/PickupWidget/app/build/outputs/apk/debug/app-debug.apk"
-            adb install -r "$APK"
-            adb logcat -c
-            adb shell am start -W -n com.example.pickupwidget/.ui.MainActivity
-            sleep 8
-            echo "=== pid ==="
-            adb shell pidof com.example.pickupwidget || echo "PROCESS_NOT_RUNNING"
-            echo "=== crash buffer ==="
-            adb logcat -b crash -d
-            echo "=== filtered logcat ==="
-            adb logcat -d -v brief | grep -E "AndroidRuntime|FATAL EXCEPTION|pickupwidget|ActivityTaskManager.*pickupwidget|WindowManager.*pickupwidget" | tail -120
-            echo "=== 当前前台 Activity ==="
-            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -5
-            echo "=== 崩溃日志文件（应用私有目录） ==="
-            adb shell run-as com.example.pickupwidget ls -l files 2>&1 | head -5
-            adb shell run-as com.example.pickupwidget cat files/last_crash.txt 2>&1 | head -60
+          script: bash "${{ github.workspace }}/.github/scripts/emulator-smoke.sh"
