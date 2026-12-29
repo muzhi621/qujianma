@@ -248,7 +248,7 @@ class MainActivity : AppCompatActivity() {
         val version = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName
         }.getOrNull()
-        val text = buildString {
+        val report = buildString {
             append("启动失败：").append(stage).append("\n")
             append("机型：").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
                 .append(" / Android ").append(Build.VERSION.RELEASE)
@@ -259,7 +259,7 @@ class MainActivity : AppCompatActivity() {
         }
         runCatching {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            cm.setPrimaryClip(ClipData.newPlainText("pickup-crash", text))
+            cm.setPrimaryClip(ClipData.newPlainText("pickup-crash", report))
         }
 
         val tv = TextView(this).apply {
@@ -268,7 +268,7 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(Color.WHITE)
             textSize = 11f
             setPadding(32, 48, 32, 32)
-            this.text = text
+            this.text = report
         }
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
