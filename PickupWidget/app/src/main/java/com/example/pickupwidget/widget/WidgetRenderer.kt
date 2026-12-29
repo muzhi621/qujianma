@@ -78,6 +78,12 @@ object WidgetRenderer {
                 statusIds[i],
                 if (item.picked) R.drawable.ic_ring_picked else R.drawable.ic_ring_pending
             )
+            // 已取行加浅灰圆角底，未取行透明；setBackgroundResource 是 RemoteViews 允许的反射方法
+            views.setInt(
+                rowIds[i],
+                "setBackgroundResource",
+                if (item.picked) R.drawable.bg_widget_row_picked else R.color.transparent
+            )
             views.setTextViewText(codeIds[i], item.code)
             views.setTextColor(
                 codeIds[i],

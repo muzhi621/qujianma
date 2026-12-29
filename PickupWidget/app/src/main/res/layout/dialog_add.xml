@@ -3,37 +3,82 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="20dp">
+    android:paddingStart="22dp"
+    android:paddingTop="18dp"
+    android:paddingEnd="22dp"
+    android:paddingBottom="4dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/hint_code_label"
+        android:textColor="@color/text_secondary"
+        android:textSize="11sp" />
 
     <EditText
         android:id="@+id/etCode"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_input"
         android:hint="@string/hint_code"
         android:inputType="textCapCharacters"
+        android:paddingStart="14dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="12dp"
         android:singleLine="true"
         android:textColor="@color/text_primary"
-        android:textColorHint="@color/text_muted" />
+        android:textColorHint="@color/text_muted"
+        android:textSize="15sp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="@string/hint_station_label"
+        android:textColor="@color/text_secondary"
+        android:textSize="11sp" />
 
     <EditText
         android:id="@+id/etStation"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_input"
         android:hint="@string/hint_station"
         android:inputType="text"
+        android:paddingStart="14dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="12dp"
         android:singleLine="true"
         android:textColor="@color/text_primary"
-        android:textColorHint="@color/text_muted" />
+        android:textColorHint="@color/text_muted"
+        android:textSize="15sp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="@string/hint_brand_label"
+        android:textColor="@color/text_secondary"
+        android:textSize="11sp" />
 
     <EditText
         android:id="@+id/etBrand"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_input"
         android:hint="@string/hint_brand"
         android:inputType="text"
+        android:paddingStart="14dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="12dp"
         android:singleLine="true"
         android:textColor="@color/text_primary"
-        android:textColorHint="@color/text_muted" />
+        android:textColorHint="@color/text_muted"
+        android:textSize="15sp" />
 </LinearLayout>

@@ -15,11 +15,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.PickupWidget">
 
-        <!-- 小米 Widget 版本：小部件结构变动或新增时必须递增，只增不减 -->
-        <meta-data
-            android:name="miuiWidgetVersion"
-            android:value="1" />
-
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
@@ -52,52 +47,37 @@
             </intent-filter>
         </service>
 
-        <!-- 4x2 深色时间线小部件：小米 Widget 独立进程，≤35M，不拉起主进程 -->
+        <!--
+            4x2 浅色时间线小部件：纯标准 AppWidget（桌面 → 添加小部件 → 全部 里可看到）。
+            不要再加 miuiWidget / miuiWidgetVersion / miui.appwidget.action.APPWIDGET_UPDATE：
+            那些是小米小部件中心（需审核上架）的元数据，本地侧载 APK 带上后会被 HyperOS 当成
+            "待下发的平台小部件"，导致桌面小部件列表里看不到、也无法添加。
+            也不要用 android:process=":widgetProvider"：标准 AppWidget 与主进程同进程即可，
+            避免多进程同时打开 SQLite 带来的读写可见性问题与额外冷启动开销。
+        -->
         <receiver
             android:name=".widget.PickupWidgetProvider"
             android:exported="true"
-            android:process=":widgetProvider"
             android:label="@string/widget_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/pickup_widget_info" />
-            <meta-data
-                android:name="miuiWidget"
-                android:value="true" />
-            <meta-data
-                android:name="miuiWidgetRefresh"
-                android:value="exposure" />
-            <meta-data
-                android:name="miuiWidgetRefreshMinInterval"
-                android:value="20000" />
         </receiver>
 
-        <!-- 2x2 紧凑小部件 -->
+        <!-- 2x2 紧凑小部件（同样为纯标准 AppWidget） -->
         <receiver
             android:name=".widget.PickupWidgetSmallProvider"
             android:exported="true"
-            android:process=":widgetProvider"
             android:label="@string/widget_small_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="miui.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/pickup_widget_small_info" />
-            <meta-data
-                android:name="miuiWidget"
-                android:value="true" />
-            <meta-data
-                android:name="miuiWidgetRefresh"
-                android:value="exposure" />
-            <meta-data
-                android:name="miuiWidgetRefreshMinInterval"
-                android:value="20000" />
         </receiver>
 
     </application>

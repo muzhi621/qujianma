@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import com.example.pickupwidget.data.PickupStoreProvider
 
-/** 两种尺寸共用交互逻辑，运行在小米规定的 :widgetProvider 独立进程 */
+/** 两种尺寸共用交互逻辑；标准 AppWidget，与主进程同进程，共享同一 SQLite 连接 */
 abstract class BasePickupWidgetProvider(
     private val size: String,
     private val pageKey: String,

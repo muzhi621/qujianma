@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# 在模拟器上安装并启动主界面，抓取崩溃堆栈（由 android-emulator-runner 逐行调用，因此必须独立成文件）
+# 在模拟器上安装并启动主界面，抓取崩溃堆栈、截图，并确认桌面小部件已被系统识别
+# （由 android-emulator-runner 逐行调用，因此必须独立成文件）
 set +e
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -28,7 +29,20 @@ adb logcat -d -v brief 2>&1 | grep -E "AndroidRuntime|FATAL EXCEPTION|pickupwidg
 echo "=== resumed activity ==="
 adb shell dumpsys activity activities 2>&1 | grep -E "mResumedActivity|topResumedActivity" | head -5
 
-echo "=== crash file (external files dir) ==="
-adb shell cat /sdcard/Android/data/com.example.pickupwidget/files/last_crash.txt 2>&1 | head -80
+echo "=== crash file (app private files) ==="
+adb shell run-as com.example.pickupwidget cat files/last_crash.txt 2>&1 | head -80
+
+echo "=== 主界面截图 ==="
+adb exec-out screencap -p > "$ROOT/main-ui.png" 2>/dev/null
+ls -l "$ROOT/main-ui.png" 2>&1
+
+echo "=== appwidget providers（系统是否识别到两个小部件） ==="
+adb shell dumpsys appwidget 2>&1 | grep -i -B3 -A10 "pickupwidget" | head -140
+
+echo "=== appwidget provider 计数 ==="
+adb shell dumpsys appwidget 2>&1 | grep -c "com.example.pickupwidget"
+
+echo "=== manifest receivers ==="
+adb shell dumpsys package com.example.pickupwidget 2>&1 | grep -i -A3 "APPWIDGET_UPDATE" | head -40
 
 exit 0

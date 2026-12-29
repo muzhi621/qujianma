@@ -57,3 +57,11 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash "${{ github.workspace }}/.github/scripts/emulator-smoke.sh"
+
+      - name: 上传主界面截图
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: main-ui-screenshot
+          path: main-ui.png
+          if-no-files-found: ignore

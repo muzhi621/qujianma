@@ -1,5 +1,6 @@
 package com.example.pickupwidget.ui
 
+import android.graphics.Paint
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
@@ -40,19 +41,47 @@ class PickupAdapter(
 
         fun bind(item: PickupItem) {
             val ctx = binding.root.context
-            binding.ivStatus.setImageResource(
-                if (item.picked) R.drawable.ic_ring_picked else R.drawable.ic_ring_pending
+            val picked = item.picked
+
+            binding.root.setBackgroundResource(
+                if (picked) R.drawable.bg_card_picked else R.drawable.bg_card
             )
+            binding.ivStatus.setImageResource(
+                if (picked) R.drawable.ic_ring_picked else R.drawable.ic_ring_pending
+            )
+
             binding.tvCode.text = item.code
             binding.tvCode.setTextColor(
-                ctx.getColor(if (item.picked) R.color.text_picked else R.color.text_primary)
+                ctx.getColor(if (picked) R.color.text_picked else R.color.text_primary)
             )
+            // 已取：取件码加删除线，整体置灰
+            binding.tvCode.paintFlags = if (picked) {
+                binding.tvCode.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+            } else {
+                binding.tvCode.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
+            }
+
             binding.tvMeta.text = "${item.station} · ${WidgetRenderer.formatTime(item.receivedAt)}"
-            binding.tvSource.text = "来源：${item.brand}"
+            binding.tvMeta.setTextColor(
+                ctx.getColor(if (picked) R.color.text_picked else R.color.text_secondary)
+            )
+
+            binding.tvSource.text = if (item.brand.isBlank()) "" else "来源：${item.brand}"
+            binding.tvSource.setTextColor(
+                ctx.getColor(if (picked) R.color.text_picked else R.color.text_muted)
+            )
+
             binding.btnToggle.setText(
-                if (item.picked) R.string.action_restore else R.string.action_mark_picked
+                if (picked) R.string.action_restore else R.string.action_mark_picked
+            )
+            binding.btnToggle.setBackgroundResource(
+                if (picked) R.drawable.bg_pill_green else R.drawable.bg_chip
+            )
+            binding.btnToggle.setTextColor(
+                ctx.getColor(if (picked) R.color.green else R.color.text_secondary)
             )
             binding.btnToggle.setOnClickListener { onToggle(item) }
+            binding.ivStatus.setOnClickListener { onToggle(item) }
             binding.btnDelete.setOnClickListener { onDelete(item) }
         }
     }

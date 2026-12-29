@@ -147,13 +147,25 @@ class MainActivity : AppCompatActivity() {
         NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
 
     private fun updatePermissionLabels() {
+        val smsGranted = hasSmsPermission()
+        stylePermissionChip(binding.btnSmsGrant, smsGranted)
         binding.btnSmsGrant.setText(
-            if (hasSmsPermission()) R.string.status_sms_granted else R.string.status_sms_missing
+            if (smsGranted) R.string.status_sms_granted else R.string.status_sms_missing
         )
+        val notificationGranted = hasNotificationPermission()
+        stylePermissionChip(binding.btnNotificationGrant, notificationGranted)
         binding.btnNotificationGrant.setText(
-            if (hasNotificationPermission()) R.string.status_notification_granted
+            if (notificationGranted) R.string.status_notification_granted
             else R.string.status_notification_missing
         )
+    }
+
+    /** 已授权用浅绿胶囊，未授权用浅红胶囊，颜色全部来自静态资源 */
+    private fun stylePermissionChip(view: TextView, granted: Boolean) {
+        view.setBackgroundResource(
+            if (granted) R.drawable.bg_pill_green else R.drawable.bg_pill_red
+        )
+        view.setTextColor(getColor(if (granted) R.color.green else R.color.red_deep))
     }
 
     private fun openAppDetails() {
