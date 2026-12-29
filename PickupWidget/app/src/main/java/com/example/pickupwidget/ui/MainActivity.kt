@@ -1,19 +1,29 @@
 package com.example.pickupwidget.ui
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.provider.Telephony
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.pickupwidget.PickupApp
 import com.example.pickupwidget.R
 import com.example.pickupwidget.data.PickupStoreProvider
 import com.example.pickupwidget.databinding.ActivityMainBinding
@@ -28,13 +38,35 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: PickupAdapter
     private val ioExecutor = Executors.newSingleThreadExecutor()
 
+    /** onCreate 初始化成功后才允许 onResume 操作控件；崩溃兜底界面显示时保持 false */
+    private var ready = false
+
     private val smsPermissions = arrayOf(
         Manifest.permission.RECEIVE_SMS,
         Manifest.permission.READ_SMS
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        try {
+            super.onCreate(savedInstanceState)
+        } catch (t: Throwable) {
+            showCrash("super.onCreate", t, null)
+            return
+        }
+        try {
+            val saved = readAndClearSavedCrash()
+            if (saved != null) {
+                showCrash("上次运行崩溃", null, saved)
+                return
+            }
+            setUp()
+            ready = true
+        } catch (t: Throwable) {
+            showCrash("onCreate", t, null)
+        }
+    }
+
+    private fun setUp() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -80,6 +112,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (!ready) return
         updatePermissionLabels()
         reloadList()
     }
@@ -95,6 +128,7 @@ class MainActivity : AppCompatActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (!ready) return
         if (requestCode == REQ_SMS && grantResults.isNotEmpty() &&
             grantResults.all { it == PackageManager.PERMISSION_GRANTED }
         ) {
@@ -180,6 +214,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }.onFailure { it.printStackTrace() }
             runOnUiThread {
+                if (!ready) return@runOnUiThread
                 WidgetRefresher.refreshAll(applicationContext)
                 reloadList()
                 Toast.makeText(this, "扫描 $scanned 条，新增 $added 条取件码", Toast.LENGTH_SHORT).show()
@@ -196,6 +231,61 @@ class MainActivity : AppCompatActivity() {
     private fun reloadAndRefreshWidget() {
         reloadList()
         WidgetRefresher.refreshAll(this)
+    }
+
+    // ---------- 崩溃取证界面：把堆栈直接显示在屏幕上并复制到剪贴板 ----------
+
+    private fun readAndClearSavedCrash(): String? {
+        val file = runCatching { PickupApp.crashFile(this) }.getOrNull() ?: return null
+        if (!file.exists()) return null
+        val text = runCatching { file.readText() }.getOrNull()
+        runCatching { file.delete() }
+        return text?.takeIf { it.isNotBlank() }
+    }
+
+    private fun showCrash(stage: String, error: Throwable?, savedText: String?) {
+        ready = false
+        val version = runCatching {
+            packageManager.getPackageInfo(packageName, 0).versionName
+        }.getOrNull()
+        val text = buildString {
+            append("启动失败：").append(stage).append("\n")
+            append("机型：").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
+                .append(" / Android ").append(Build.VERSION.RELEASE)
+                .append(" (API ").append(Build.VERSION.SDK_INT).append(")\n")
+            append("版本：").append(version).append("\n")
+            append("提示：全文已自动复制到剪贴板，可直接粘贴发送\n\n")
+            append(savedText ?: error?.stackTraceToString().orEmpty())
+        }
+        runCatching {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("pickup-crash", text))
+        }
+
+        val tv = TextView(this).apply {
+            setTextIsSelectable(true)
+            setTextColor(Color.BLACK)
+            setBackgroundColor(Color.WHITE)
+            textSize = 11f
+            setPadding(32, 48, 32, 32)
+            this.text = text
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.WHITE)
+        }
+        container.addView(
+            ScrollView(this).apply { addView(tv) },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+        )
+        if (savedText != null) {
+            container.addView(Button(this).apply {
+                text = "已看到，继续启动"
+                setOnClickListener { recreate() }
+            })
+        }
+        runCatching { window.setContentView(container) }
+            .onFailure { Toast.makeText(this, "启动失败：$stage", Toast.LENGTH_LONG).show() }
     }
 
     companion object {

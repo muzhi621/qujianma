@@ -13,6 +13,7 @@ PickupWidget/captures/
 
 # 本地产物
 dist/
+signing/
 
 # 编辑器 / 系统
 .DS_Store

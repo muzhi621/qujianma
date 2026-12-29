@@ -8,6 +8,7 @@
 
     <!-- 应用不联网、不备份短信与取件码到云端 -->
     <application
+        android:name=".PickupApp"
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher"
         android:label="@string/app_name"

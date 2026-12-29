@@ -1,0 +1,76 @@
+name: Android Emulator Smoke Test
+
+# 手动触发的启动自检：在 GitHub Actions 的 Android 15 模拟器上安装 APK 并启动主界面，
+# 抓取 logcat 崩溃堆栈，用于排查「打开闪退」这类必须真机/真实运行环境才能复现的问题。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: 模拟器启动自检
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 配置 Gradle 8.13
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: 准备 Android SDK Platform 36
+        run: |
+          SDKMANAGER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" --install "platforms;android-36" > /dev/null 2>&1 || true
+          else
+            echo "sdkmanager 不存在，交给 AGP 自动下载 SDK 组件"
+          fi
+
+      - name: 构建 Debug APK
+        working-directory: PickupWidget
+        run: gradle --no-daemon --stacktrace :app:assembleDebug
+
+      - name: 启用 KVM 加速
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: 模拟器安装并启动主界面
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            set +e
+            APK="$GITHUB_WORKSPACE/PickupWidget/app/build/outputs/apk/debug/app-debug.apk"
+            adb install -r "$APK"
+            adb logcat -c
+            adb shell am start -W -n com.example.pickupwidget/.ui.MainActivity
+            sleep 8
+            echo "=== pid ==="
+            adb shell pidof com.example.pickupwidget || echo "PROCESS_NOT_RUNNING"
+            echo "=== crash buffer ==="
+            adb logcat -b crash -d
+            echo "=== filtered logcat ==="
+            adb logcat -d -v brief | grep -E "AndroidRuntime|FATAL EXCEPTION|pickupwidget|ActivityTaskManager.*pickupwidget|WindowManager.*pickupwidget" | tail -120
+            echo "=== 当前前台 Activity ==="
+            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -5
+            echo "=== 崩溃日志文件（应用私有目录） ==="
+            adb shell run-as com.example.pickupwidget ls -l files 2>&1 | head -5
+            adb shell run-as com.example.pickupwidget cat files/last_crash.txt 2>&1 | head -60

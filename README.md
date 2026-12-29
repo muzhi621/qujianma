@@ -17,7 +17,8 @@
 
 ```
 .
-├── .github/workflows/android-release.yml   # CI：单测 → 构建 Debug APK → 打 tag 自动发 Release
+├── .github/workflows/android-release.yml   # CI：单测 → 构建 Debug/正式签名 Release APK → 打 tag 自动发 Release
+├── .github/workflows/android-emulator-smoke.yml  # 手动触发：模拟器安装并启动，抓崩溃堆栈
 ├── PickupWidget/                           # Android 工程（AGP 8.13.2 / Gradle 8.13 / Kotlin 2.3.21）
 │   ├── app/src/main/java/com/example/pickupwidget/
 │   │   ├── parser/PickupParser.kt          # 解析引擎（纯 JVM）
@@ -32,8 +33,9 @@
 
 ## 安装（小米 / HyperOS）
 
-1. 打开 [Releases](../../releases)，下载最新 `qujianma-<tag>-debug.apk`。
+1. 打开 [Releases](../../releases)，下载最新 `qujianma-<tag>.apk`（正式签名自用包；若该版本回退为调试签名，文件名会带 `-debug`）。
 2. 系统提示「未知来源应用」时允许安装；MIUI/HyperOS 可能提示安全风险，选择继续安装。
+   - **从 v0.1.0（debug 签名）升级**：签名证书不同会提示安装冲突，请先卸载旧版（会清空本地取件码记录）再装新版；之后同一签名的版本可直接覆盖升级。
 3. 打开 App，按首页两个按钮依次授权：
    - **短信识别**：授予 `READ_SMS` / `RECEIVE_SMS`。若系统拦截，去「设置 → 应用设置 → 应用管理 → 取件助手 → 权限管理 → 其他权限」手动打开。
    - **通知识别**：在「通知使用权」列表里找到「取件助手·通知识别」并打开。
@@ -59,6 +61,19 @@
 - 推送版本标签：`git tag v0.1.0 && git push origin v0.1.0`，自动创建 Release 并上传 APK。
 - 手动触发：Actions → `Android CI & Release` → Run workflow，填写 `release_tag`（如 `v0.1.0`）。
 
+### 正式签名
+
+Release 包使用项目自签名证书（RSA 2048 / PKCS12，别名 `qujianma`，SHA-256：`EB:31:51:33:3A:1E:4A:8D:3B:11:0B:B7:D0:C9:8B:63:71:0B:59:DE:8B:31:14:36:65:6A:8C:FB:44:71:08:38`，有效期 30 年）。密钥文件与口令保存在本机 `signing/`（已 gitignore）并通过 GitHub Secrets 注入 CI：
+
+| Secret | 含义 |
+|---|---|
+| `RELEASE_KEYSTORE_BASE64` | `qujianma-release.p12` 的 Base64 |
+| `RELEASE_KEYSTORE_PASSWORD` | 密钥库口令 |
+| `RELEASE_KEY_ALIAS` | `qujianma` |
+| `RELEASE_KEY_PASSWORD` | 密钥口令 |
+
+缺少上述 Secrets 时（例如 fork 提交的 PR）release 构建回退为未签名，不影响 Debug 构建与单元测试。CI 会用 `apksigner verify --verbose --print-certs` 校验签名后才发布。
+
 ### 本地构建
 
 需要 JDK 17 与 Android SDK（含 `platforms;android-36`）。仓库未提交 `gradlew` 脚本，直接用本机 Gradle 8.13：
@@ -67,6 +82,8 @@
 cd PickupWidget
 gradle :app:testDebugUnitTest     # 解析引擎单元测试
 gradle :app:assembleDebug         # 产物：app/build/outputs/apk/debug/app-debug.apk
+# 本地出正式签名包：先设置环境变量 RELEASE_KEYSTORE_PATH / RELEASE_KEYSTORE_PASSWORD / RELEASE_KEY_ALIAS / RELEASE_KEY_PASSWORD
+gradle :app:assembleRelease       # 产物：app/build/outputs/apk/release/app-release.apk
 ```
 
 如需固定版本，可先执行 `gradle wrapper --gradle-version 8.13` 生成 wrapper 后再用 `./gradlew`。
@@ -77,7 +94,8 @@ gradle :app:assembleDebug         # 产物：app/build/outputs/apk/debug/app-deb
 2. **不能上架应用商店**：Google Play 要求 `READ_SMS` 仅授予默认短信/助理应用，小米《短信权限使用及申请标准》的可申请场景不含「取件码识别」。本项目定位为自用侧载。
 3. **进不了负一屏小部件中心**：负一屏只展示审核上线的小部件。代码已按小米规范预留（独立进程、`miuiWidget`、曝光刷新），但自用阶段只能从「桌面 → 添加小部件」添加。
 4. **识别规则是通用模板**：`PickupParser` 当前规则用于跑通链路，未用真实短信样本校准；识别不准时请提供脱敏样本（保留取件码与固定文案，手机号/姓名/地址/单号改为 `***`）以补规则。
-5. **小部件签名**：Release 里的 APK 使用 Android 调试签名（debug），方便自用安装；若日后换成正式签名，需要先卸载旧包再安装。
+5. **自签名证书**：Release APK 使用项目自签名证书（非应用商店、非调试签名）。v0.1.0 是 debug 签名，与新包证书不同，首次换签需卸载旧版；此后同密钥可直接覆盖升级。
+6. **崩溃取证**：应用内置崩溃兜底——启动异常时会把机型/系统/版本号与堆栈直接显示在屏幕上并复制到剪贴板（同时写入应用私有目录 `files/last_crash.txt`），不联网、不上传；正常启动不显示。
 
 ## 开发状态
 
